@@ -1,0 +1,36 @@
+digraph ServerFSM {
+  rankdir=LR;
+  node [shape=ellipse];
+
+  START        [shape=circle];
+  LISTEN       [label="SETUP_LISTEN\nsocket/bind/listen"];
+  POOL         [label="CREATE_POOL\nfork N children"];
+  ACCEPT       [label="ACCEPT_CLIENT\naccept()"];
+  RECV         [label="RECV_CMD\nrecv_msg()"];
+  VALIDATE     [label="VALIDATE_CMD\nsanitize/limits"];
+  PARSE        [label="PARSE_CMD\n<, >, 2>"];
+  EXEC         [label="EXECUTE\nfork+dup2+execve"];
+  SEND         [label="SEND_RESULT\nsend_msg()"];
+  CLOSE        [label="CLOSE_CLIENT\nclose()"];
+  END          [shape=doublecircle];
+
+  START -> LISTEN -> POOL -> ACCEPT -> RECV;
+
+  RECV -> CLOSE [label="disconnect/error"];
+  RECV -> CLOSE [label="cmd == exit"];
+  RECV -> VALIDATE [label="got command"];
+
+  VALIDATE -> SEND [label="invalid cmd\n(error msg)"];
+  VALIDATE -> PARSE [label="ok"];
+
+  PARSE -> SEND [label="parse error\n(error msg)"];
+  PARSE -> EXEC [label="ok"];
+
+  EXEC -> SEND [label="done\n(stdout+stderr)"];
+
+  SEND -> RECV [label="next command"];
+  CLOSE -> ACCEPT [label="wait for next client"];
+
+  ACCEPT -> ACCEPT [label="accept error\nretry"];
+}
+

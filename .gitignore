@@ -1,0 +1,16 @@
+# compiled binaries
+client
+server
+*.out
+
+# cmake build
+build/
+cmake-build-debug/
+
+# mac junk
+.DS_Store
+
+# runtime files
+err.txt
+out.txt
+
